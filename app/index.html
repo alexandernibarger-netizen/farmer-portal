@@ -752,12 +752,12 @@ function payView() {
   $("#nav").innerHTML = ""; $("#banner").innerHTML = ""; crmBar(false);
   const link = C.PAYMENT_LINK && `${C.PAYMENT_LINK}?client_reference_id=${encodeURIComponent(me.id)}&prefilled_email=${encodeURIComponent(me.email || "")}`;
   app.innerHTML = `<div class="auth card" id="paywall">
-    <h2 style="margin-top:0">Finish your enrollment</h2>
-    <p>Welcome${me.full_name ? ", " + esc(me.full_name) : ""}. The ${esc(C.PROGRAM_NAME)} opens once your one-time ${money(C.PRICE)} enrollment is paid.</p>
+    <h2 style="margin-top:0">${link ? "Finish your enrollment" : "Your account is set up"}</h2>
+    <p>Welcome${me.full_name ? ", " + esc(me.full_name) : ""}. ${link ? `The ${esc(C.PROGRAM_NAME)} opens once your one-time ${money(C.PRICE)} enrollment is paid.` : `Alex will unlock the ${esc(C.PROGRAM_NAME)} for you once your enrollment is confirmed. Reach out to Alex if you haven't talked yet.`}</p>
     ${link ? `${agreeBox(me.terms_version === TERMS_VERSION)}
     <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" id="pay" href="${esc(link)}">Pay ${money(C.PRICE)} by card</a>` : ""}
     ${C.ZELLE_TO ? `<p class="muted">Or Zelle ${money(C.PRICE)} to <b>${esc(C.ZELLE_TO)}</b> with <b>${esc(me.email)}</b> in the memo. We'll unlock your account once it arrives.</p>` : ""}
-    <p class="muted" style="font-size:14px">Already paid? It can take a minute to show up.</p>
+    <p class="muted" style="font-size:14px">${link ? "Already paid? It can take a minute to show up." : "Already confirmed with Alex? Tap below to check."}</p>
     <button class="btn ghost" style="width:100%" id="recheck">Check again</button>
     <div class="err" id="perr"></div>${legalLinks}</div>`;
   $("#recheck").onclick = () => recheck();
@@ -779,7 +779,7 @@ async function recheck(quiet = false) {
   const { data } = await sb.from("profiles").select("*").eq("id", me.id).single();
   if (data) me = data;
   if (!locked()) { await loadRef(); return boot(); }
-  const e = $("#perr"); if (e && !quiet) e.textContent = "We haven't received your payment yet.";
+  const e = $("#perr"); if (e && !quiet) e.textContent = C.PAYMENT_LINK ? "We haven't received your payment yet." : "Not unlocked yet. Alex will open it for you soon.";
 }
 window.addEventListener("focus", () => { if (me && locked() && $("#paywall")) recheck(true); });
 
@@ -3444,7 +3444,7 @@ async function admin() {
     <div class="card tablewrap"><table><thead><tr><th>Farmer</th><th>Recruited by</th><th>Enrollment</th><th title="Free account: full access, not counted as revenue">Free</th><th>Level</th><th>Verifier</th><th title="Their teacher answers their questions and reviews their level-ups.">Teacher</th><th>Network</th><th>Leads (closed)</th><th>Fees earned</th><th>Recruits</th></tr></thead><tbody>
     ${(fs || []).map((f) => `<tr><td><button class="linkbtn" data-fp="${f.id}"><b>${esc(f.full_name || f.email)}</b></button><br><small class="muted">${esc(f.email)}</small></td>
       <td>${esc(byId[f.recruited_by]?.full_name || "")}</td>
-      <td>${f.enrollment_paid ? `<span class="tag">${f.comp ? "free" : "paid"}</span>` : `<button class="btn sm" data-pay="${f.id}">Mark ${money(C.PRICE)} paid</button>`}</td>
+      <td>${f.enrollment_paid ? `<span class="tag">${f.comp ? "free" : "paid"}</span>` : `<button class="btn sm" data-pay="${f.id}">Mark paid</button>`}</td>
       <td><input type="checkbox" data-comp="${f.id}" ${f.comp ? "checked" : ""} style="width:auto" aria-label="Free account"></td>
       <td><select data-lvl="${f.id}" style="width:auto">${[0,1,2,3].map((n) => `<option ${n === f.level ? "selected" : ""}>${n}</option>`).join("")}</select></td>
       <td><input type="checkbox" data-ver="${f.id}" ${f.verifier ? "checked" : ""} style="width:auto"></td>
